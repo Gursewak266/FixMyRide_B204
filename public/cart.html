@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart - FixMyRide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .cart-wrapper {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+        @media (max-width: 800px) {
+            .cart-wrapper { grid-template-columns: 1fr; }
+        }
+        .cart-items {
+            background: var(--surface);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 2rem;
+        }
+        .cart-item {
+            display: flex;
+            gap: 1.5rem;
+            padding: 1.5rem 0;
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+        .cart-item:last-child { border-bottom: none; }
+        .cart-img {
+            width: 120px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .item-info { flex: 1; }
+        .item-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .item-price { color: var(--primary); font-weight: 600; font-size: 1.1rem; }
+        
+        .qty-input {
+            width: 60px;
+            padding: 5px 10px;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            color: white;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .remove-btn {
+            background: transparent;
+            color: var(--error);
+            border: none;
+            cursor: pointer;
+            margin-left: 1rem;
+            padding: 5px;
+            text-decoration: underline;
+        }
+
+        .cart-summary {
+            background: var(--surface);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            padding: 2rem;
+            position: sticky;
+            top: 100px;
+        }
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <script src="app.js"></script>
+
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">Your <span class="text-gradient">Cart</span></h1>
+        </div>
+
+        <div id="cartContainer" class="cart-wrapper">
+            <!-- Content Injected Here -->
+        </div>
+    </div>
+
+    <script>
+        function renderCart() {
+            const container = document.getElementById('cartContainer');
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align:center; padding: 4rem; background: var(--surface); border-radius:12px;">
+                        <h2>Your cart is empty</h2>
+                        <a href="services.html" class="btn-primary" style="margin-top: 2rem;">Browse Services</a>
+                    </div>
+                `;
+                return;
+            }
+
+            let itemsHtml = '<div class="cart-items">';
+            let subtotal = 0;
+
+            cart.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                subtotal += itemTotal;
+                itemsHtml += `
+                    <div class="cart-item">
+                        <img src="${item.image}" alt="${item.name}" class="cart-img">
+                        <div class="item-info">
+                            <div class="item-title">${item.name}</div>
+                            <div class="item-price">${formatPrice(item.price)}</div>
+                        </div>
+                        <div style="display:flex; align-items:center;">
+                            <input type="number" min="1" class="qty-input" value="${item.quantity}" onchange="changeItemQty('${item.service_id}', this.value)">
+                            <button class="remove-btn" onclick="removeItem('${item.service_id}')">Remove</button>
+                        </div>
+                        <div style="width: 100px; text-align:right; font-weight:700;">
+                            ${formatPrice(itemTotal)}
+                        </div>
+                    </div>
+                `;
+            });
+            itemsHtml += '</div>';
+
+            const summaryHtml = `
+                <div class="cart-summary">
+                    <h3 style="margin-bottom: 1.5rem; font-size:1.3rem;">Order Summary</h3>
+                    <div class="summary-row">
+                        <span>Subtotal (${cart.reduce((sum, item) => sum + item.quantity, 0)} items)</span>
+                        <span>${formatPrice(subtotal)}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Taxes & Fees</span>
+                        <span>Calculated at checkout</span>
+                    </div>
+                    <div class="summary-total">
+                        <span>Total</span>
+                        <span style="color: var(--primary)">${formatPrice(subtotal)}</span>
+                    </div>
+                    <a href="payment.html" class="btn-primary" style="width:100%; margin-top: 2rem; padding: 15px; font-size:1.1rem;">Proceed to Checkout</a>
+                </div>
+            `;
+
+            container.innerHTML = itemsHtml + summaryHtml;
+        }
+
+        function changeItemQty(id, newQty) {
+            updateQuantity(id, newQty);
+            renderCart();
+        }
+
+        function removeItem(id) {
+            removeFromCart(id);
+            renderCart();
+            showToast('Item removed from cart');
+        }
+
+        // Listen for global cart updates
+        window.addEventListener('cartUpdated', renderCart);
+
+        // Initial render
+        renderCart();
+    </script>
+</body>
+</html>

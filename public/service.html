@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Details - FixMyRide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .details-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+        @media (max-width: 800px) {
+            .details-wrapper {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+        .main-img {
+            width: 100%;
+            height: 500px;
+            object-fit: cover;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+        }
+        .info-panel {
+            background: var(--surface);
+            padding: 3rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+        .category-tag {
+            color: var(--primary);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+        .ser-title {
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+        .ser-desc {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+            line-height: 1.8;
+        }
+        .ser-price {
+            font-size: 2.5rem;
+            color: white;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+        }
+        .actions {
+            display: flex;
+            gap: 1rem;
+        }
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            background: var(--surface-light);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .quantity-control button {
+            background: transparent;
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        .quantity-control button:hover { background: var(--border); }
+        .qy-val {
+            padding: 0 20px;
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <script src="app.js"></script>
+
+    <div class="container" style="padding-top: 10rem;">
+        <div id="content" class="details-wrapper" style="display: none;">
+            <!-- Injected dynamically -->
+        </div>
+        <div id="loader" class="loader"></div>
+        <div id="error" class="no-results" style="display: none; color:var(--error);">Service Not Found</div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const serviceId = urlParams.get('id');
+        let currentService = null;
+        let selectedQuantity = 1;
+
+        async function loadService() {
+            if (!serviceId) {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/services/${serviceId}`);
+                if (!response.ok) throw new Error("Not found");
+                currentService = await response.json();
+                
+                renderDetails();
+            } catch (error) {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+            }
+        }
+
+        function renderDetails() {
+            document.getElementById('loader').style.display = 'none';
+            const wrapper = document.getElementById('content');
+            wrapper.style.display = 'grid';
+
+            wrapper.innerHTML = `
+                <div>
+                    <img src="${currentService.image}" alt="${currentService.name}" class="main-img">
+                </div>
+                <div class="info-panel">
+                    <span class="category-tag">${currentService.category}</span>
+                    <h1 class="ser-title">${currentService.name}</h1>
+                    <p class="ser-desc">${currentService.description}</p>
+                    <div class="ser-price">${formatPrice(currentService.price)}</div>
+                    
+                    <div class="actions">
+                        <div class="quantity-control">
+                            <button onclick="changeQty(-1)">-</button>
+                            <span class="qy-val" id="qtyVal">1</span>
+                            <button onclick="changeQty(1)">+</button>
+                        </div>
+                        <button class="btn-primary" style="flex: 1; padding: 15px; font-size:1.1rem;" onclick="addCurrentToCart()">Add To Cart</button>
+                    </div>
+                    <button class="btn-primary" style="width: 100%; padding: 15px; font-size:1.1rem; margin-top: 1rem; background: #FF5E00; opacity: 0.9;" onclick="editService()">Edit Service</button>
+                </div>
+            `;
+        }
+
+        function changeQty(delta) {
+            selectedQuantity += delta;
+            if (selectedQuantity < 1) selectedQuantity = 1;
+            document.getElementById('qtyVal').textContent = selectedQuantity;
+        }
+
+        function addCurrentToCart() {
+            const existing = cart.find(item => item.service_id === currentService._id);
+            if (existing) {
+                existing.quantity += selectedQuantity;
+            } else {
+                cart.push({
+                    service_id: currentService._id,
+                    name: currentService.name,
+                    price: currentService.price,
+                    image: currentService.image,
+                    quantity: selectedQuantity
+                });
+            }
+            saveCart();
+            showToast(`Added ${selectedQuantity}x ${currentService.name} to cart!`);
+            // Reset qty display simply
+            selectedQuantity = 1;
+            document.getElementById('qtyVal').textContent = '1';
+        }
+
+        function editService() {
+            window.location.href = `edit-service.html?id=${currentService._id}`;
+        }
+
+        loadService();
+    </script>
+</body>
+</html>

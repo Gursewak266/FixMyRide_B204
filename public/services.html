@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Services - FixMyRide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 3rem auto;
+            position: relative;
+        }
+        .search-input {
+            width: 100%;
+            padding: 15px 20px 15px 50px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            color: var(--text-primary);
+        }
+        .search-input:focus { border-color: var(--primary); }
+        .search-icon {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+        .no-results {
+            text-align: center;
+            grid-column: 1 / -1;
+            padding: 3rem;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <script src="app.js"></script>
+
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">Explore Our <span class="text-gradient">Services</span></h1>
+            <p class="page-subtitle">From simple maintenance to complex overhauls, find everything you need here.</p>
+        </div>
+
+        <div class="search-container">
+            <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="searchInput" class="search-input" placeholder="Search for car wash, oil change, tires...">
+        </div>
+
+        <div id="loader" class="loader"></div>
+        <div id="servicesGrid" class="service-grid" style="display: none;"></div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 FixMyRide. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        const grid = document.getElementById('servicesGrid');
+        const loader = document.getElementById('loader');
+        const searchInput = document.getElementById('searchInput');
+
+        async function fetchServices(searchQuery = '') {
+            loader.style.display = 'block';
+            grid.style.display = 'none';
+            
+            try {
+                const url = searchQuery ? `/api/services?search=${encodeURIComponent(searchQuery)}` : '/api/services';
+                const response = await fetch(url);
+                const services = await response.json();
+                
+                grid.innerHTML = '';
+                
+                if (services.length === 0) {
+                    grid.innerHTML = '<div class="no-results">No services found matching your criteria.</div>';
+                } else {
+                    services.forEach(service => {
+                        grid.innerHTML += `
+                            <div class="card">
+                                <a href="service.html?id=${service._id}" style="text-decoration:none; color:inherit;">
+                                    <div class="card-img-wrapper">
+                                        <img src="${service.image}" alt="${service.name}" class="card-img" />
+                                    </div>
+                                    <div class="card-content">
+                                        <p style="color:var(--primary); font-size:0.8rem; text-transform:uppercase; font-weight:700; margin-bottom:0.5rem;">${service.category}</p>
+                                        <h3 class="card-title">${service.name}</h3>
+                                        <p class="card-desc">${service.description}</p>
+                                        <div class="card-footer">
+                                            <span class="price">${formatPrice(service.price)}</span>
+                                            <button class="btn-primary" onclick="event.preventDefault(); addToCart('${service._id}', '${service.name.replace(/'/g, "\\'")}', ${service.price}, '${service.image}')" style="padding: 8px 16px; font-size: 0.9rem;">Add to Cart</button>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (error) {
+                grid.innerHTML = '<div class="no-results" style="color:var(--error)">Error loading services. Ensure server is running.</div>';
+            } finally {
+                loader.style.display = 'none';
+                grid.style.display = 'grid';
+            }
+        }
+
+        // Setup debounced search
+        let timeout = null;
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => {
+                fetchServices(e.target.value);
+            }, 400);
+        });
+
+        // Initial Load
+        fetchServices();
+    </script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Service - FixMyRide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .form-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 3rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .btn-secondary {
+            padding: 15px;
+            font-size: 1.1rem;
+            background: #444;
+            color: var(--text-primary);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        .btn-secondary:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body>
+    <script src="app.js"></script>
+
+    <div class="container" style="padding-top: 8rem;">
+        <div class="page-header">
+            <h1 class="page-title">Edit <span class="text-gradient">Service</span></h1>
+            <p class="page-subtitle">Update the service details in the catalog</p>
+        </div>
+
+        <div class="form-container">
+            <form id="editServiceForm">
+                <div class="form-group">
+                    <label for="name">Service Name</label>
+                    <input type="text" id="name" required placeholder="e.g. Headlight Polish">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="price">Price (USD)</label>
+                        <input type="number" id="price" required min="0" step="0.01" placeholder="45.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" required>
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Washing">Washing</option>
+                            <option value="Repairs">Repairs</option>
+                            <option value="Cosmetic">Cosmetic</option>
+                            <option value="Diagnostics">Diagnostics</option>
+                            <option value="General">General</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="image">Image URL</label>
+                    <input type="url" id="image" required placeholder="https://images.unsplash.com/photo-...">
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" rows="4" required placeholder="Detailed description of the service..."></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-primary" id="submitBtn">Update Service</button>
+                    <button type="button" class="btn-secondary" onclick="window.history.back()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let serviceId = null;
+
+        // Get service ID from URL
+        const params = new URLSearchParams(window.location.search);
+        serviceId = params.get('id');
+
+        if (!serviceId) {
+            showToast('Invalid service ID');
+            setTimeout(() => window.location.href = 'services.html', 2000);
+        }
+
+        // Load service data
+        async function loadService() {
+            try {
+                const response = await fetch(`/api/services/${serviceId}`);
+                if (!response.ok) throw new Error('Service not found');
+                
+                const service = await response.json();
+                
+                document.getElementById('name').value = service.name;
+                document.getElementById('price').value = service.price;
+                document.getElementById('category').value = service.category;
+                document.getElementById('image').value = service.image;
+                document.getElementById('description').value = service.description;
+            } catch (error) {
+                showToast('Failed to load service: ' + error.message);
+                setTimeout(() => window.location.href = 'services.html', 2000);
+            }
+        }
+
+        loadService();
+
+        // Handle form submission
+        document.getElementById('editServiceForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            const originalText = btn.textContent;
+            btn.textContent = 'Updating...';
+            btn.disabled = true;
+
+            const serviceData = {
+                name: document.getElementById('name').value,
+                price: parseFloat(document.getElementById('price').value),
+                category: document.getElementById('category').value,
+                image: document.getElementById('image').value,
+                description: document.getElementById('description').value
+            };
+
+            try {
+                const response = await fetch(`/api/services/${serviceId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(serviceData)
+                });
+
+                if (response.ok) {
+                    showToast('Service updated successfully!');
+                    setTimeout(() => window.location.href = 'services.html', 1500);
+                } else {
+                    const error = await response.json();
+                    showToast(`Error: ${error.details || 'Failed to update service'}`);
+                }
+            } catch (err) {
+                showToast('Network error while updating service.');
+            } finally {
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
